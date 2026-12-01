@@ -6,7 +6,7 @@ cc=g++
 .PHONY:all
 all:$(PARSER) $(DUG) $(HTTP_SERVER)
 $(PARSER):parser.cc
-	$(cc) -o $@ $^ -lboost_system -lboost_filesystem -std=c++11
+	$(cc) -o $@ $^ -lboost_filesystem -std=c++11
 $(DUG):debug.cc
 	$(cc) -o $@ $^ -ljsoncpp -std=c++11
 $(HTTP_SERVER):http_server.cc
