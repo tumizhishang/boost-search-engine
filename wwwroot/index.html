@@ -1,0 +1,202 @@
+<!-- html的盒子模型: 共四层(由内到外): content pedding border margin -->
+<!-- box-sizing: content-box;  默认规则 -> 默认情况下: width 和 height 只作用在 content 上 -->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>boost 搜索引擎</title>
+    <!-- 使用jquary第三方库 -->
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"
+        integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo="
+        crossorigin="anonymous">
+    </script>
+
+    <style> /* <style>: 在 HTML 页面中直接编写 CSS 样式规则; 必须放在 <head> 里1: 浏览器在解析 <body> 前先加载样式 2:避免页面“闪一下再变样式”（FOUC） */
+        /* CSS Reset(样式重置) */
+        * { /* * 通配选择器 */
+            margin: 0;  /* 外边距设置为0像素 */
+            padding: 0; /* 内边距设置为0像素 */
+        }
+        /* 让整个页面的高度 = 浏览器窗口高度; 必须同时写 html 和 body 理由: 子元素的百分比高度, 必须基于父元素“已确定的高度”*/
+        html,
+        body{
+            height: 100%;   /* 基于父标签的100%占比 */
+        }
+        /* . 类选择器(class selector) */
+        .container {
+            width: 800px;       /* 设置container盒子的宽度 */
+            margin: 0px auto;   /* 上下外边距为0 左右居中对齐(条件: 1.元素是块级元素 2.必须先明确width) */
+            margin-top: 15px;   /* 设置上外边距为15px */
+        }
+        /* 搜索样式 */
+        .comtainer .search{ /* 复合选择器 */
+            width: 100%;
+            height: 52px; /* 设置高度52px, 适配子标签 */
+        }
+        /* 搜索框样式 */
+        /*
+         浏览器规则: 普通流内容在排版时，会绕开浮动盒子，但不会强制换行 即: Float avoidance(浮动回避)
+         也就是说:即使a标签(行内块元素)规定display: block;
+                 但它只决定自身是否独占一行、是否是块级盒; 不参与浮动回流、清除浮动、父元素高度计算
+         之所以button加上float: left; 会使得a标签内容紧贴; 是因为此时search中均为浮动元素, 会造成高度塌陷
+         后续块级元素会认为 .search 不存在高度; 且下一行元素需要遵循浏览器规则(见注释首行)
+         即使下一元素加上 display: block; 也不行
+         但是: button不叫float: left; 下一行元素会另起一行 -> 
+        */
+        .container .search input{ /* 选中标签 */
+            float: left;    /* 让元素“脱离正常文档流”, 并向父容器的左侧靠拢, 同时允许后面的元素紧贴在它右边 */
+            width: 600px;
+            height: 50px;
+            border: 1px solid black; /* 宽度 1 像素、样式为实线、颜色为黑色的边框 */ /* 标准顺序: border: 宽度 样式 颜色; */
+            border-right: none;
+            padding-left: 10px;
+            color: darkgray;
+            font-size: 15px;    /* 设置字体大小为15px */
+        }
+        /* 按钮样式 */
+        .container .search button{
+            float: left;
+            width: 120px;
+            height: 52px;
+            background-color: #4e6ef2;
+            color: #ffffff;
+            font-size: 17px;
+            font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            border: none;
+        }
+        /* 清除浮动(这个元素在HTML里看不到, 但浏览器能排版它) */
+        .container .search::after {
+        content: "";        /* 凭空造一个收尾元素 : 不写 content ::after 根本不会生成 */
+        display: block;     /* 声明块级元素 */
+        clear: both;        /* 表示左边和右边都不能有浮动元素 */
+        }
+
+        /* 搜索结果样式 */
+        .container .result .item{
+            margin-top: 15px;
+        }
+        /* a样式 */
+        .container .result .item a{
+            display: block;
+            text-decoration: none;  /* 取消字体装饰:下划线 */
+            font-size: 20px;
+            color: #2440B3;
+            margin-bottom: 5px;
+        }
+        /* 鼠标悬停时, 下划线提示 */
+        .container .result .item a:hover{ /* : 伪类（pseudo-class）是状态选择, 描述 “元素的某种状态”*/
+            text-decoration: underline; /* text-decoration 文本装饰属性 */
+        }
+        .container .result .item p{
+            font-size: 16px;
+            font-family: Cambria, Cochin, Georgia, Times, 'Times New Roman', serif;
+        }
+        .container .result .item i{
+            display: block;
+            font-style: normal; /* 取消斜体 */
+            color: rgb(174, 157, 233);
+        }
+    </style>
+</head>
+<body>
+    <!-- <h1>hello, 欢迎来到我的搜索引擎</h1> -->
+    <div class="container">
+        <div class="search">
+            <!-- input与button属于行内块元素(inline-block) -->
+            <!-- placeholder 只看不占位，一写就消失(替代value)-->
+            <input type="text" placeholder="输入搜索关键字...">
+            <button onclick="Search()">搜索一下</button>
+        </div>
+        <div class="result">
+            <!-- 动态生成网页内容 -->
+
+            <!-- <div class="item">
+                <a href="#">这是标题</a> !-- # 占位链接, 表示跳转到当前页面的“顶部锚点” --
+                <p>这是摘要这是摘要这是摘要这是摘要这是摘要这是摘要这是摘要这是摘要这是摘要这是摘要这是摘要这是摘要这是摘要这是摘要</p>
+                <i>https://www.w3school.com.cn/index.html</i>
+            </div>
+            </div> -->
+
+        </div>
+
+    </div>
+    <script>
+        function Search(){
+            // alert("hello js!"); // alert 浏览器弹窗
+            // 1 提取用户搜索数据
+            let query = $(".container .search input").val(); // let 声明变量  $ 表示jQuery对象
+            if(query == '' || query == null){
+                return;
+            }
+            console.log("query = " + query); // console 浏览器开发者工具的控制台输出信息;  ()中内容隐式类型转换
+
+            // 2 发起http请求
+            $.ajax({ // $.ajax() 向服务器发送 HTTP 请求, 异步接收服务器返回的数据
+                // {} 中是一个配置对象
+                type: "Get", // type表示请求方式 -> "Get" 查询数据
+                url: "/s?word=" + query, // url请求目标地址
+                success: function(data){
+                    console.log(data);
+                    BuildHtml(data); // 根据搜索关键词动态构建网页内容
+                } 
+            });
+        }
+
+        function BuildHtml(data){
+            // 1.获取html中的result标签
+            let result_label = $(".container .result"); // 找到页面中用于展示结果的容器
+
+            // 优化
+            result_label.empty(); // 先清空
+            if(data == '' || data == null || data.length == 0){
+                // document.write("无搜索内容");
+                result_label.append('<div class="item">未搜索到相关内容</div>');
+                return;
+            }
+            
+            // 2.清空历史搜索结果
+            result_label.empty(); // 每次搜索前, 先清空旧结果
+
+            for(let elem of data){
+                // console.log(elem.title);
+                // console.log(elem.url);
+                // 设置a标签
+                let a_label = $("<a>", { // "<a>": 创建一个 <a> 标签; 第二个参数是 属性配置对象
+                    text: elem.title,
+                    href: elem.url,
+                    target: "_blank" // 以空白页方式打开
+
+                });
+                // 设置p标签
+                let p_label = $("<p>", {
+                    text: elem.desc
+                });
+                // 设置i标签
+                let i_label = $("<i>", {
+                    text: elem.url
+                });
+                // 设置item
+                let div_label = $("<div>", {
+                    class: "item"
+                });
+                // 先将三个标签放入item盒子, 再将item依次放入results
+                a_label.appendTo(div_label);
+                p_label.appendTo(div_label);
+                i_label.appendTo(div_label);
+                div_label.appendTo(result_label);
+            }
+        }
+
+        // 回车键绑定搜索一下按钮
+        $(".container .search input").keydown(function(event){
+            // event.keyCode == 13 表示回车键
+            if(event.keyCode == 13){
+                Search(); // 调用搜索函数
+            }
+        });
+
+    </script>
+</body>
+</html>
