@@ -1,6 +1,6 @@
 # 环境搭建
 
-目标环境：Ubuntu 20.04 LTS / g++ 9.4。
+目标环境：Ubuntu 26.04 LTS / g++ 15.2（2026-12 起；此前为 20.04 / g++ 9.4）。
 
 ## 1. 系统依赖
 
@@ -11,10 +11,13 @@ sudo apt-get install -y build-essential libboost-all-dev libjsoncpp-dev git
 
 | 依赖 | 用途 | 当前服务器版本 |
 |---|---|---|
-| boost (filesystem / algorithm) | 目录递归遍历、字符串处理 | 系统 1.71（`libboost-all-dev`） |
+| boost (filesystem / algorithm) | 目录递归遍历、字符串处理 | 系统 1.90（`libboost-all-dev`） |
 | cppjieba | 中文分词 + 停用词过滤 | `projects/thirdparty/cppjieba` |
 | cpp-httplib | HTTP 服务端 | `projects/thirdparty/cpp-httplib-v0.7.15` |
-| jsoncpp | 检索结果 JSON 序列化 | `libjsoncpp-dev` 1.7.4 |
+| jsoncpp | 检索结果 JSON 序列化 | `libjsoncpp-dev` 1.9.6 |
+
+> **Boost 1.69+ 注意**：`boost::system` 已改为 header-only，1.90 不再提供 `libboost_system.so`，
+> 链接时只需 `-lboost_filesystem`。Makefile 已按此调整。
 
 ## 2. 第三方源码与符号链接
 
